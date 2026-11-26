@@ -1,0 +1,2041 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#1B5E20" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mahad Agro" />
+  <title>Mahad Agro Intelligent — Gambia Farmer Companion</title>
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-icon-link" rel="apple-touch-icon" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F8F9F4',
+            forest: {
+              900: '#0F3D14',
+              800: '#1B5E20',
+              700: '#2E7D32',
+              100: '#E8F5E9',
+              50: '#F1F8E9'
+            },
+            earth: {
+              800: '#4E342E',
+              700: '#6D4C41',
+              100: '#EFEBE9'
+            },
+            amber: {
+              700: '#E65100',
+              100: '#FFF3E0'
+            },
+            sage: '#DCE3D5'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #F8F9F4;
+      color: #1A2118;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Smooth view transitions */
+    .app-view {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .app-view.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Tactile button response */
+    .tap-btn {
+      transition: transform 0.12s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+      cursor: pointer;
+    }
+    .tap-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Auto-expanding comfortable textarea */
+    #ai-prompt-textarea {
+      min-height: 112px;
+      max-height: 240px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    /* Speaking pulse animation */
+    @keyframes speakPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230, 81, 0, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(230, 81, 0, 0); }
+    }
+    .speaking-active {
+      animation: speakPulse 1.4s infinite;
+      background-color: #E65100 !important;
+      color: #FFFFFF !important;
+      border-color: #E65100 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-cream text-[#1A2118] pb-24">
+
+  <!-- Non-blocking Toast Banner -->
+  <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden w-[92%] max-w-md rounded-2xl bg-forest-900 text-white px-4 py-3.5 shadow-xl border border-forest-700 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span id="toast-icon" class="shrink-0 text-amber-300">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+      </span>
+      <p id="toast-text" class="text-sm font-semibold leading-snug">Saved.</p>
+    </div>
+    <button type="button" onclick="hideToast()" class="px-3 py-1 rounded-xl bg-forest-800 hover:bg-forest-700 text-xs font-bold shrink-0">OK</button>
+  </div>
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-forest-800 text-white shadow-md">
+    <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <button type="button" onclick="navigateTo('hub')" class="flex items-center gap-3 text-left min-w-0">
+        <div class="w-11 h-11 rounded-2xl bg-white text-forest-800 flex items-center justify-center shrink-0 shadow-xs">
+          <!-- Sprout / Farm Inline SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 20V10m0 0c0-4.418 3.582-8 8-8 0 4.418-3.582 8-8 8zm0 3c0-3.866-3.134-7-7-7 0 3.866 3.134 7 7 7z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Mahad Agro Intelligent</h1>
+          <div class="flex items-center gap-2 text-xs text-forest-100">
+            <span id="network-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-300"></span>
+            <span id="network-label" class="truncate">Online • Gambia Edition</span>
+          </div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="top-install-btn" onclick="triggerPwaInstall()" class="hidden tap-btn px-3 py-2 rounded-xl bg-amber-700 hover:bg-orange-700 text-white text-xs font-extrabold items-center gap-1.5 shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span>Install</span>
+        </button>
+
+        <button type="button" onclick="navigateTo('settings')" aria-label="Open Settings" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-900/70 hover:bg-forest-900 border border-forest-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <div class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: HOME HUB                                                    -->
+    <!-- =================================================================== -->
+    <main id="view-hub" class="app-view active space-y-5">
+      <!-- Personalized Farmer Welcome Banner -->
+      <section class="bg-white rounded-3xl p-5 border border-sage shadow-xs flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-forest-800">Salaam Alaikum</p>
+          <h2 id="hub-farmer-greeting" class="text-xl font-extrabold text-[#1A2118] mt-0.5 truncate">Welcome, Farmer</h2>
+          <p id="hub-farm-subtitle" class="text-sm text-earth-700 font-medium mt-0.5 truncate">Banjul / Kombo • Family Farm</p>
+        </div>
+        <button type="button" onclick="navigateTo('settings')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-50 hover:bg-forest-100 border border-sage text-forest-800 text-xs font-extrabold shrink-0">
+          Edit Profile
+        </button>
+      </section>
+
+      <!-- Live / Offline Cached Weather Card -->
+      <section aria-label="Gambia Regional Weather" class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-forest-800">Field Weather &amp; Rain Check</span>
+            <p id="weather-updated-tag" class="text-xs text-gray-500 mt-0.5">Checking live weather...</p>
+          </div>
+          <button type="button" onclick="fetchRegionalWeather(true)" class="tap-btn px-3 py-2 rounded-xl bg-cream hover:bg-forest-50 border border-sage text-xs font-bold text-forest-800 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 bg-cream rounded-2xl p-4 border border-sage">
+          <div>
+            <div class="flex items-baseline gap-2.5">
+              <span id="weather-temp-val" class="text-3xl font-extrabold text-[#1A2118]">31°C</span>
+              <span id="weather-condition-val" class="text-sm font-bold text-earth-700">Warm &amp; Clear</span>
+            </div>
+            <p id="weather-metrics-val" class="text-xs sm:text-sm text-gray-700 font-medium mt-1">Rain: 0 mm • Wind: 12 km/h</p>
+          </div>
+          <div id="weather-svg-box" class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path stroke-linecap="round" d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          </div>
+        </div>
+
+        <div id="weather-plain-advice" class="p-3.5 rounded-2xl bg-forest-50 border border-sage text-sm font-semibold text-forest-900 leading-relaxed">
+          Good morning weather for weeding, checking seedlings, and preparing compost beds.
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" id="speak-weather-btn" onclick="toggleSpeakText('speak-weather-btn', getWeatherSpeechText())" class="tap-btn px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-700 hover:text-white text-amber-700 border border-amber-700/20 text-xs sm:text-sm font-extrabold flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+            <span>Listen to Weather</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Quick 2x2 Action Grid -->
+      <section class="space-y-2.5">
+        <h3 class="text-base font-extrabold text-[#1A2118] px-1">Quick Farm Tools</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="navigateTo('ai')" class="tap-btn bg-forest-800 hover:bg-forest-900 text-white rounded-3xl p-4 text-left shadow-xs space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base leading-tight">Ask AI Helper</p>
+              <p class="text-xs text-forest-100 mt-0.5">Type or speak &amp; listen</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigateTo('guide')" class="tap-btn bg-white hover:bg-forest-50 border border-sage rounded-3xl p-4 text-left shadow-xs space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-forest-100 text-forest-800 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base text-[#1A2118] leading-tight">Rainy &amp; Manure</p>
+              <p class="text-xs text-earth-700 mt-0.5">Lessons with audio</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigateTo('money')" class="tap-btn bg-white hover:bg-forest-50 border border-sage rounded-3xl p-4 text-left shadow-xs space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base text-[#1A2118] leading-tight">GMD Money</p>
+              <p id="hub-balance-preview" class="text-xs text-earth-700 mt-0.5">Balance: GMD 0</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="navigateTo('land')" class="tap-btn bg-white hover:bg-forest-50 border border-sage rounded-3xl p-4 text-left shadow-xs space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-earth-100 text-earth-700 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+            </div>
+            <div>
+              <p class="font-extrabold text-sm sm:text-base text-[#1A2118] leading-tight">Land &amp; Plots</p>
+              <p id="hub-plots-preview" class="text-xs text-earth-700 mt-0.5">2 active plots</p>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Customizable / Rearrangeable Farm Summary Cards -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <h3 class="text-base font-extrabold text-[#1A2118]">Your Farm Board</h3>
+          <button type="button" id="hub-reorder-btn" onclick="toggleHubReorder()" class="tap-btn px-3.5 py-2 rounded-xl bg-white hover:bg-forest-50 border border-sage text-xs font-extrabold text-forest-800">
+            Arrange Cards
+          </button>
+        </div>
+        <div id="hub-board-list" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: FARMER HELPER (AI AGRONOMIST + LISTEN AUDIO)                -->
+    <!-- =================================================================== -->
+    <section id="view-ai" class="app-view space-y-4">
+      <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-center justify-between gap-2">
+        <button type="button" onclick="navigateTo('hub')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Home</span>
+        </button>
+        <div class="text-center">
+          <h2 class="text-base sm:text-lg font-extrabold text-[#1A2118]">Farmer Helper (AI)</h2>
+          <p class="text-xs text-earth-700">Gemini 3.5 Flash-Lite • Offline Ready</p>
+        </div>
+        <button type="button" onclick="navigateTo('settings')" class="tap-btn px-3 py-2.5 rounded-2xl bg-amber-100 text-amber-700 text-xs font-extrabold">
+          API Key
+        </button>
+      </div>
+
+      <!-- Large, Spacious Typing & Speaking Box (Placed right at top for easy thumb access) -->
+      <form onsubmit="submitAiQuestion(event)" class="bg-white rounded-3xl p-4 sm:p-5 border border-sage shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <label for="ai-prompt-textarea" class="text-sm sm:text-base font-extrabold text-[#1A2118]">
+            Write or Speak Your Question
+          </label>
+          <span id="ai-status-pill" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-forest-100 text-forest-800">
+            Ready
+          </span>
+        </div>
+
+        <textarea
+          id="ai-prompt-textarea"
+          oninput="autoGrowTextarea(this)"
+          placeholder="Tap here and type your farming question clearly...&#10;Example: Which manure is best for groundnuts and NERICA rice in the rainy season?"
+          class="w-full p-4 rounded-2xl bg-cream border-2 border-sage focus:border-forest-800 focus:bg-white text-base sm:text-lg text-[#1A2118] placeholder-gray-500 focus:outline-none"
+        ></textarea>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button type="button" id="voice-input-btn" onclick="toggleSpeechRecognition()" class="tap-btn py-3.5 px-4 rounded-2xl bg-earth-100 hover:bg-earth-700 hover:text-white text-earth-800 font-extrabold text-sm flex items-center justify-center gap-2 border border-earth-700/20">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>
+            <span id="voice-input-label">Speak Question</span>
+          </button>
+
+          <button type="submit" id="ai-submit-btn" class="sm:col-span-2 tap-btn py-3.5 px-5 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+            <span>Ask Farmer Helper</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Cleanly Formatted Response Card with Big Listen Button -->
+      <article class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sage pb-3">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-forest-800">Farmer Helper Answer</span>
+            <p id="ai-source-note" class="text-xs text-gray-500 mt-0.5">Clear words • No messy symbols</p>
+          </div>
+
+          <button type="button" id="ai-listen-btn" onclick="toggleSpeakText('ai-listen-btn', currentAiPlainSpeech)" class="tap-btn px-4 py-3 rounded-2xl bg-amber-700 hover:bg-orange-700 text-white text-sm font-extrabold flex items-center gap-2 shadow-xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+            <span id="ai-listen-label">Listen to Answer</span>
+          </button>
+        </div>
+
+        <div id="ai-formatted-output" class="space-y-3 text-base text-[#1A2118] leading-relaxed">
+          <p class="font-semibold text-forest-900">Salaam Alaikum! Tap any quick question below or write your own question above.</p>
+          <p class="text-sm text-gray-700">If you prefer listening instead of reading, tap the orange <strong>Listen to Answer</strong> button and your phone will read the advice aloud.</p>
+        </div>
+      </article>
+
+      <!-- One-Tap Gambia Farming Questions -->
+      <section class="space-y-2.5">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider text-earth-700 px-1">Quick Questions (Tap One)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="askPresetTopic('manure')" class="tap-btn p-4 rounded-2xl bg-white hover:bg-forest-50 border border-sage text-left text-sm font-extrabold text-[#1A2118] shadow-2xs">
+            1. Which manure is best for my soil?
+          </button>
+          <button type="button" onclick="askPresetTopic('rainy')" class="tap-btn p-4 rounded-2xl bg-white hover:bg-forest-50 border border-sage text-left text-sm font-extrabold text-[#1A2118] shadow-2xs">
+            2. Best rainy season crops in Gambia
+          </button>
+          <button type="button" onclick="askPresetTopic('rice')" class="tap-btn p-4 rounded-2xl bg-white hover:bg-forest-50 border border-sage text-left text-sm font-extrabold text-[#1A2118] shadow-2xs">
+            3. How to grow strong NERICA rice
+          </button>
+          <button type="button" onclick="askPresetTopic('groundnut')" class="tap-btn p-4 rounded-2xl bg-white hover:bg-forest-50 border border-sage text-left text-sm font-extrabold text-[#1A2118] shadow-2xs">
+            4. Groundnut planting &amp; weeding guide
+          </button>
+        </div>
+      </section>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: RAINY SEASON & MANURE TEACHING GUIDE (WITH AUDIO LESSONS)   -->
+    <!-- =================================================================== -->
+    <section id="view-guide" class="app-view space-y-5">
+      <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-center justify-between gap-2">
+        <button type="button" onclick="navigateTo('hub')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Home</span>
+        </button>
+        <div class="text-center">
+          <h2 class="text-base sm:text-lg font-extrabold text-[#1A2118]">Rainy Season &amp; Manure</h2>
+          <p id="lesson-progress-text" class="text-xs font-bold text-forest-800">0 of 4 lessons completed</p>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl bg-forest-100 text-forest-800 text-xs font-extrabold">Audio</span>
+      </div>
+
+      <!-- Module Tabs -->
+      <div class="grid grid-cols-3 gap-2 bg-white p-2 rounded-2xl border border-sage">
+        <button type="button" id="tab-guide-manure" onclick="switchGuideTab('manure')" class="tap-btn py-2.5 px-2 rounded-xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold">
+          Manure Guide
+        </button>
+        <button type="button" id="tab-guide-calendar" onclick="switchGuideTab('calendar')" class="tap-btn py-2.5 px-2 rounded-xl bg-cream text-[#1A2118] text-xs sm:text-sm font-extrabold">
+          Rainy Crops
+        </button>
+        <button type="button" id="tab-guide-lessons" onclick="switchGuideTab('lessons')" class="tap-btn py-2.5 px-2 rounded-xl bg-cream text-[#1A2118] text-xs sm:text-sm font-extrabold">
+          Step Lessons
+        </button>
+      </div>
+
+      <!-- Tab A: Choosing the Right Manure -->
+      <div id="guide-panel-manure" class="space-y-3.5"></div>
+
+      <!-- Tab B: Rainy Season Planting Calendar -->
+      <div id="guide-panel-calendar" class="hidden space-y-3.5"></div>
+
+      <!-- Tab C: Step-by-Step Soil & Seed Teaching Lessons -->
+      <div id="guide-panel-lessons" class="hidden space-y-3.5"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: LAND & PLOTS                                                -->
+    <!-- =================================================================== -->
+    <section id="view-land" class="app-view space-y-5">
+      <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-center justify-between gap-2">
+        <button type="button" onclick="navigateTo('hub')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Home</span>
+        </button>
+        <h2 class="text-base sm:text-lg font-extrabold text-[#1A2118]">Land &amp; Plots</h2>
+        <button type="button" id="land-reorder-btn" onclick="toggleLandReorder()" class="tap-btn px-3 py-2 rounded-xl bg-forest-50 border border-sage text-xs font-extrabold text-forest-800">
+          Arrange
+        </button>
+      </div>
+
+      <!-- Add Plot Form -->
+      <form onsubmit="addNewPlot(event)" class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <h3 class="text-base font-extrabold text-[#1A2118]">Register a Farm Plot</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="plot-name-input" class="block text-xs font-extrabold text-gray-700 mb-1">Plot Name / Location</label>
+            <input id="plot-name-input" type="text" required placeholder="e.g., Brikama South Plot" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-semibold focus:outline-none focus:border-forest-800" />
+          </div>
+          <div>
+            <label for="plot-crop-input" class="block text-xs font-extrabold text-gray-700 mb-1">Main Crop</label>
+            <input id="plot-crop-input" type="text" required placeholder="e.g., Groundnuts / NERICA Rice" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-semibold focus:outline-none focus:border-forest-800" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="plot-size-input" class="block text-xs font-extrabold text-gray-700 mb-1">Size (<span class="unit-label">Hectares</span>)</label>
+            <input id="plot-size-input" type="number" min="0.1" step="0.1" required placeholder="1.5" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold focus:outline-none focus:border-forest-800" />
+          </div>
+          <div>
+            <label for="plot-soil-input" class="block text-xs font-extrabold text-gray-700 mb-1">Soil Type</label>
+            <select id="plot-soil-input" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold focus:outline-none focus:border-forest-800">
+              <option value="Sandy Loam (Upland)">Sandy Loam (Upland)</option>
+              <option value="Clay / Lowland Swamp">Clay / Lowland Swamp</option>
+              <option value="Alluvial River Soil">Alluvial River Soil</option>
+              <option value="Laterite / Gravelly">Laterite / Gravelly</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="plot-manure-input" class="block text-xs font-extrabold text-gray-700 mb-1">Manure / Fertilizer Applied</label>
+            <input id="plot-manure-input" type="text" placeholder="e.g., Aged cow manure + NPK" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm focus:outline-none focus:border-forest-800" />
+          </div>
+          <div>
+            <label for="plot-date-input" class="block text-xs font-extrabold text-gray-700 mb-1">Planting Date</label>
+            <input id="plot-date-input" type="date" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-semibold focus:outline-none focus:border-forest-800" />
+          </div>
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 px-5 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-extrabold text-base shadow-xs">
+          + Save Farm Plot
+        </button>
+      </form>
+
+      <div id="plots-container" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 5: FARM MONEY & HARVEST (GMD LEDGER)                           -->
+    <!-- =================================================================== -->
+    <section id="view-money" class="app-view space-y-5">
+      <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-center justify-between gap-2">
+        <button type="button" onclick="navigateTo('hub')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Home</span>
+        </button>
+        <h2 class="text-base sm:text-lg font-extrabold text-[#1A2118]">Farm Money &amp; Harvest</h2>
+        <button type="button" onclick="exportLedgerCsv()" class="tap-btn px-3 py-2 rounded-xl bg-amber-100 text-amber-700 text-xs font-extrabold">
+          CSV Export
+        </button>
+      </div>
+
+      <!-- Financial Summary Cards -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-sage">
+          <p class="text-[11px] font-extrabold uppercase text-forest-800">Income (+)</p>
+          <p id="ledger-income-val" class="text-base sm:text-lg font-extrabold text-forest-900 mt-1">GMD 0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-sage">
+          <p class="text-[11px] font-extrabold uppercase text-amber-700">Spent (-)</p>
+          <p id="ledger-expense-val" class="text-base sm:text-lg font-extrabold text-amber-700 mt-1">GMD 0</p>
+        </div>
+        <div class="bg-forest-800 text-white rounded-2xl p-3.5">
+          <p class="text-[11px] font-extrabold uppercase text-forest-100">Net Profit</p>
+          <p id="ledger-net-val" class="text-base sm:text-lg font-extrabold mt-1">GMD 0</p>
+        </div>
+      </div>
+
+      <!-- Add Transaction & Harvest Bag Tracker -->
+      <form onsubmit="addLedgerItem(event)" class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <h3 class="text-base font-extrabold text-[#1A2118]">Record Sales, Costs &amp; Harvest Bags</h3>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tx-type" class="block text-xs font-extrabold text-gray-700 mb-1">Record Type</label>
+            <select id="tx-type" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold">
+              <option value="income">Money In (+ Sale)</option>
+              <option value="expense">Money Out (- Cost)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tx-amount" class="block text-xs font-extrabold text-gray-700 mb-1">Amount (GMD)</label>
+            <input id="tx-amount" type="number" min="1" step="any" required placeholder="5000" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-desc" class="block text-xs font-extrabold text-gray-700 mb-1">Description</label>
+            <input id="tx-desc" type="text" required placeholder="e.g., Sold groundnuts at Lumoo" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm" />
+          </div>
+          <div>
+            <label for="tx-bags" class="block text-xs font-extrabold text-gray-700 mb-1">Harvest Bags (Optional)</label>
+            <input id="tx-bags" type="number" min="0" step="1" placeholder="e.g., 15" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold" />
+          </div>
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 px-5 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-extrabold text-base shadow-xs">
+          + Save GMD Record
+        </button>
+      </form>
+
+      <div class="bg-amber-100/70 border border-amber-700/20 rounded-2xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs sm:text-sm font-extrabold text-earth-800">Total Harvest Logged:</span>
+        <span id="ledger-total-bags" class="text-sm sm:text-base font-extrabold text-amber-700">0 Bags</span>
+      </div>
+
+      <div id="ledger-list" class="space-y-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 6: SETTINGS, PROFILE, VOICE, API & PWA INSTALL                 -->
+    <!-- =================================================================== -->
+    <section id="view-settings" class="app-view space-y-5">
+      <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-center justify-between gap-2">
+        <button type="button" onclick="navigateTo('hub')" class="tap-btn px-3.5 py-2.5 rounded-2xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Home</span>
+        </button>
+        <h2 class="text-base sm:text-lg font-extrabold text-[#1A2118]">Settings &amp; App Control</h2>
+        <span class="text-xs font-extrabold text-forest-800 bg-forest-100 px-2.5 py-1 rounded-xl">v2.0 PWA</span>
+      </div>
+
+      <!-- 1. Farmer Profile -->
+      <form onsubmit="saveFarmerProfile(event)" class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          </div>
+          <h3 class="text-base font-extrabold text-[#1A2118]">1. Farmer Profile</h3>
+        </div>
+
+        <div>
+          <label for="set-farmer-name" class="block text-xs font-extrabold text-gray-700 mb-1">Farmer's Name</label>
+          <input id="set-farmer-name" type="text" placeholder="e.g., Lamin Jallow" class="w-full px-4 py-3 rounded-2xl bg-cream border border-sage text-sm sm:text-base font-bold" />
+        </div>
+
+        <div>
+          <label for="set-farm-name" class="block text-xs font-extrabold text-gray-700 mb-1">Farm / Compound Name</label>
+          <input id="set-farm-name" type="text" placeholder="e.g., Jallow Kunda Farm" class="w-full px-4 py-3 rounded-2xl bg-cream border border-sage text-sm sm:text-base font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="set-region" class="block text-xs font-extrabold text-gray-700 mb-1">Region / District in The Gambia</label>
+            <select id="set-region" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold">
+              <option value="13.4549,-16.5790|Banjul / Kombo">Banjul / Kombo</option>
+              <option value="13.2714,-16.6494|Brikama / West Coast">Brikama / West Coast</option>
+              <option value="13.5667,-15.6000|Farafenni / North Bank">Farafenni / North Bank</option>
+              <option value="13.4333,-15.5333|Soma / Lower River">Soma / Lower River</option>
+              <option value="13.5333,-14.7667|Janjanbureh / Central River">Janjanbureh / Central River</option>
+              <option value="13.3167,-14.2167|Basse / Upper River">Basse / Upper River</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="set-unit" class="block text-xs font-extrabold text-gray-700 mb-1">Land Measurement Unit</label>
+            <select id="set-unit" class="w-full px-3.5 py-3 rounded-2xl bg-cream border border-sage text-sm font-bold">
+              <option value="Hectares">Hectares (ha)</option>
+              <option value="Acres">Acres (ac)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 px-5 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-extrabold text-sm sm:text-base">
+          Save Farmer Profile
+        </button>
+      </form>
+
+      <!-- 2. Voice & Listening Preferences -->
+      <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+          </div>
+          <h3 class="text-base font-extrabold text-[#1A2118]">2. Voice &amp; Listening Speed</h3>
+        </div>
+
+        <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+          Choose how fast the phone speaks when a farmer taps <strong>Listen</strong> on answers or lessons.
+        </p>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="speed-slow-btn" onclick="setVoiceSpeed(0.78)" class="tap-btn py-3 px-3 rounded-2xl border-2 font-extrabold text-sm">
+            Slow &amp; Clear
+          </button>
+          <button type="button" id="speed-normal-btn" onclick="setVoiceSpeed(1.0)" class="tap-btn py-3 px-3 rounded-2xl border-2 font-extrabold text-sm">
+            Normal Speed
+          </button>
+        </div>
+
+        <button type="button" id="test-voice-btn" onclick="toggleSpeakText('test-voice-btn', 'Salaam Alaikum. Welcome to Mahad Agro Intelligent. Your voice reading tool is working clearly for your farm in The Gambia.')" class="tap-btn w-full py-3 px-4 rounded-2xl bg-amber-100 hover:bg-amber-700 hover:text-white text-amber-700 font-extrabold text-sm">
+          Test Voice Reading Now
+        </button>
+      </div>
+
+      <!-- 3. API Key & Offline Weather Sync -->
+      <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-[#1A2118]">3. Google AI Studio API Key</h3>
+          <span id="settings-key-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-forest-100 text-forest-800">gemini-3.5-flash-lite</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input id="set-api-key" type="password" placeholder="AIzaSy..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-cream border border-sage text-sm font-mono" />
+          <button type="button" onclick="toggleApiKeyVisibility()" id="toggle-key-vis-btn" class="tap-btn px-3.5 py-3 rounded-2xl bg-cream border border-sage text-xs font-extrabold">
+            Show
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="saveSettingsApiKey()" class="tap-btn py-3 px-4 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-extrabold text-sm">
+            Save API Key
+          </button>
+          <button type="button" onclick="fetchRegionalWeather(true)" class="tap-btn py-3 px-4 rounded-2xl bg-forest-50 hover:bg-forest-100 border border-sage text-forest-800 font-extrabold text-sm">
+            Sync Weather
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Install App (PWA) & Offline Power -->
+      <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-[#1A2118]">4. Install App &amp; Offline Mode</h3>
+          <span id="sw-status-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-forest-100 text-forest-800">Offline Storage Active</span>
+        </div>
+
+        <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">
+          All your farm plots, GMD records, lessons, and weather cache stay saved on your phone even when mobile data is turned off in the field.
+        </p>
+
+        <button type="button" id="settings-install-btn" onclick="triggerPwaInstall()" class="tap-btn w-full py-3.5 px-4 rounded-2xl bg-amber-700 hover:bg-orange-700 text-white font-extrabold text-sm sm:text-base shadow-xs flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+          <span>Install App to Home Screen</span>
+        </button>
+
+        <div class="p-3.5 rounded-2xl bg-cream border border-sage text-xs text-gray-700 space-y-1.5 leading-relaxed">
+          <p class="font-extrabold text-[#1A2118]">How to Install on Android Phone:</p>
+          <p>1. Host this file on HTTPS (such as <strong>Netlify</strong> or <strong>GitHub Pages</strong>). Note: opening a local <code class="bg-white px-1 rounded">content://</code> preview in a code editor blocks Android's native install banner until hosted on HTTPS.</p>
+          <p>2. Open the HTTPS link in <strong>Chrome</strong>, tap <strong>Install App to Home Screen</strong> above (or Chrome menu <strong>⋮ → Add to Home screen</strong>).</p>
+        </div>
+      </div>
+
+      <!-- 5. Backup, Restore & Reset Farm Records -->
+      <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3.5">
+        <h3 class="text-base font-extrabold text-[#1A2118]">5. Farm Records Backup &amp; Reset</h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="exportAllRecordsJson()" class="tap-btn py-3 px-4 rounded-2xl bg-forest-50 hover:bg-forest-100 border border-sage text-forest-800 font-extrabold text-sm">
+            Export All Records (JSON)
+          </button>
+
+          <label class="tap-btn py-3 px-4 rounded-2xl bg-cream hover:bg-forest-50 border border-sage text-[#1A2118] font-extrabold text-sm text-center cursor-pointer">
+            Import Backup File
+            <input type="file" accept=".json,application/json" onchange="importAllRecordsJson(event)" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Inline Two-Step Reset Confirmation (Never uses window.confirm) -->
+        <div id="reset-confirm-box" class="pt-1">
+          <button type="button" onclick="showResetConfirmation()" class="tap-btn w-full py-3 px-4 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold text-xs sm:text-sm">
+            Reset All Demo Data
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM NAVIGATION BAR (5 THUMB-FRIENDLY TABS)                         -->
+  <!-- ===================================================================== -->
+  <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xs border-t border-sage shadow-lg">
+    <div class="max-w-xl mx-auto grid grid-cols-5 px-1 py-1.5">
+      <button type="button" data-nav="hub" onclick="navigateTo('hub')" class="nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-forest-800 font-extrabold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[11px] mt-0.5">Home</span>
+      </button>
+
+      <button type="button" data-nav="ai" onclick="navigateTo('ai')" class="nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+        <span class="text-[11px] mt-0.5">AI Helper</span>
+      </button>
+
+      <button type="button" data-nav="guide" onclick="navigateTo('guide')" class="nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[11px] mt-0.5">Guide</span>
+      </button>
+
+      <button type="button" data-nav="land" onclick="navigateTo('land')" class="nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+        <span class="text-[11px] mt-0.5">Plots</span>
+      </button>
+
+      <button type="button" data-nav="money" onclick="navigateTo('money')" class="nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-600 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] mt-0.5">GMD</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. STORAGE KEYS & APPLICATION STATE
+    // =========================================================================
+    const KEYS = {
+      API: 'mahad_gemini_api_key',
+      PROFILE: 'mahad_farmer_profile_v2',
+      PLOTS: 'mahad_farm_plots_v2',
+      LEDGER: 'mahad_gmd_ledger_v2',
+      LESSONS: 'mahad_completed_lessons_v2',
+      BOARD: 'mahad_hub_board_order_v2',
+      WEATHER: 'mahad_cached_weather_v2'
+    };
+
+    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+    const DEFAULT_PROFILE = {
+      farmerName: 'Farmer',
+      farmName: 'Family Compound Farm',
+      region: '13.4549,-16.5790|Banjul / Kombo',
+      unit: 'Hectares',
+      voiceRate: 0.78
+    };
+
+    const DEFAULT_PLOTS = [
+      {
+        id: 'plot-1',
+        name: 'Kaffo Upland Plot',
+        crop: 'Groundnuts (73-33)',
+        size: 1.5,
+        soil: 'Sandy Loam (Upland)',
+        manure: 'Aged cow manure & compost',
+        plantedDate: '2026-06-20'
+      },
+      {
+        id: 'plot-2',
+        name: 'River Lowland Field',
+        crop: 'NERICA Rice',
+        size: 2.0,
+        soil: 'Clay / Lowland Swamp',
+        manure: 'Green manure + basal NPK',
+        plantedDate: '2026-07-05'
+      }
+    ];
+
+    const DEFAULT_LEDGER = [
+      {
+        id: 'tx-1',
+        type: 'income',
+        amount: 24000,
+        desc: 'Sold groundnut harvest bags',
+        bags: 12,
+        date: '2026-11-10'
+      },
+      {
+        id: 'tx-2',
+        type: 'expense',
+        amount: 5500,
+        desc: 'Compost transport & weeding labor',
+        bags: 0,
+        date: '2026-11-02'
+      }
+    ];
+
+    const MANURE_GUIDES = [
+      {
+        id: 'm-cow',
+        title: '1. Aged Cow Manure & Compound Compost',
+        tag: 'Best All-Round Soil Builder',
+        summary: 'Use dark, well-rotted cow dung or compound compost that smells like earth—never hot fresh dung.',
+        howTo: 'Spread 2 to 3 wheelbarrows per 10 meters before ploughing so rain mixes it softly into sandy Gambian soil. It holds water during dry spells and feeds groundnuts, millet, and vegetables safely.'
+      },
+      {
+        id: 'm-chicken',
+        title: '2. Chicken & Poultry Litter',
+        tag: 'Fast Strength for Maize & Greens',
+        summary: 'Poultry manure is very strong and rich in nitrogen for fast green leaf growth.',
+        howTo: 'Mix poultry litter with dry grass or soil 2 weeks before planting. Never pile raw chicken manure directly against young seedlings or it will burn the roots.'
+      },
+      {
+        id: 'm-green',
+        title: '3. Green Manure & Crop Residues',
+        tag: 'Free Soil Cover',
+        summary: 'Leave groundnut vines, cowpea leaves, and chopped grass on the land instead of burning them.',
+        howTo: 'Turn legume leaves and stalks back into the ridge after harvest. Legumes naturally add nitrogen to the soil for your next season of rice or maize.'
+      },
+      {
+        id: 'm-npk',
+        title: '4. NPK Fertilizer Timing (Basal & Top-Dress)',
+        tag: 'Smart Mineral Boost',
+        summary: 'Use mineral fertilizer in small, measured doses right near the plant roots—never broadcast wastefully.',
+        howTo: 'Apply basal NPK (15-15-15) at planting or 10 days after emergence, then cover lightly with soil so rain does not wash it away. Apply Urea top-dressing when rice or maize reaches knee height.'
+      }
+    ];
+
+    const RAINY_CALENDAR = [
+      {
+        id: 'c-groundnut',
+        crop: 'Groundnuts (Tiga)',
+        window: 'Mid-June to Early July (after 2 heavy rains)',
+        tip: 'Plant on well-drained sandy loam. Weed twice in the first 45 days so pegs enter soft soil easily.'
+      },
+      {
+        id: 'c-rice',
+        crop: 'NERICA & Swamp Rice (Mano)',
+        window: 'Late June to July',
+        tip: 'Build small earth bunds around lowland plots to hold rainwater. Keep weeds out early for heavy grain heads.'
+      },
+      {
+        id: 'c-millet',
+        crop: 'Early Millet (Suno) & Sorghum',
+        window: 'First steady June rains',
+        tip: 'Early millet gives food fast before other crops mature. Thin crowded hills to 2 strong plants per stand.'
+      },
+      {
+        id: 'c-maize',
+        crop: 'Maize & Cowpea (Beans)',
+        window: 'June to July',
+        tip: 'Plant maize near compound soils rich in cow or chicken manure. Intercrop with cowpea to cover soil and stop weeds.'
+      },
+      {
+        id: 'c-okra',
+        crop: 'Okra (Kanja) & Sorrel (Bissap)',
+        window: 'June through August',
+        tip: 'Pick okra pods every 2 to 3 days so the plant keeps producing fresh pods for family food and Lumoo market sales.'
+      }
+    ];
+
+    const TEACHING_LESSONS = [
+      {
+        id: 'lesson-1',
+        step: 'Lesson 1',
+        title: 'Testing Seed Germination Before Planting',
+        body: 'Before planting your whole field, count 100 seeds from your store and wrap them in a damp cloth for 4 days. If 80 or more seeds sprout strong roots, your seed is good. If fewer than 70 sprout, plant closer or get fresh seed.'
+      },
+      {
+        id: 'lesson-2',
+        step: 'Lesson 2',
+        title: 'Why Burning Bush Spoils Gambian Soil',
+        body: 'Burning crop stalks kills helpful soil worms and turns plant food into smoke. Instead, gather dry stalks into compost piles or lay them between ridges to protect soil from hot sun and heavy rain.'
+      },
+      {
+        id: 'lesson-3',
+        step: 'Lesson 3',
+        title: 'Early Weeding Saves Half Your Harvest',
+        body: 'Weeds steal water and manure during the first 3 to 5 weeks after seeds sprout. Weed early while weeds are small—waiting until weeds flower reduces groundnut and rice yields by up to half.'
+      },
+      {
+        id: 'lesson-4',
+        step: 'Lesson 4',
+        title: 'Drying & Storing Harvest to Stop Mold',
+        body: 'Dry groundnuts and grains thoroughly in the sun on clean tarpaulins or raised racks until kernels rattle inside the shell. Keep bags raised on wooden pallets off damp floors.'
+      }
+    ];
+
+    const OFFLINE_KNOWLEDGE = {
+      manure: `Choosing the Best Manure for Gambian Farms\n\n1. Aged Cow Manure and Compost: Best for sandy soils. Make sure it is dark and well-rotted so it holds rainwater and does not burn roots.\n2. Chicken Manure: Very strong for maize, okra, and leafy crops. Mix it with soil two weeks before planting.\n3. Green Manure: Do not burn groundnut vines or bean leaves. Dig them back into your ridges to feed next season's crop.\n4. Smart NPK Timing: Place small measured amounts near roots and cover with soil so rain does not wash it away.`,
+      rainy: `Best Rainy Season Crops in The Gambia\n\n1. Groundnuts: Plant after two good rains on loose sandy-loam soil.\n2. NERICA Rice: Plant in moist uplands or bunded lowlands.\n3. Early Millet (Suno): Fast harvest that feeds the family early.\n4. Maize and Cowpea: Plant maize on rich compound soil and mix cowpea between rows to protect the earth.\n5. Okra and Bissap: Harvest regularly for steady market income.`,
+      rice: `Growing Strong NERICA Rice\n\n1. Prepare bunds around your plot to hold rainwater evenly.\n2. Use healthy, tested seed and sow in neat rows so weeding is easy.\n3. Weed early at 2 weeks and 5 weeks after planting.\n4. Apply compost or basal NPK early, and a small top-dress when plants reach knee height.`,
+      groundnut: `Groundnut Planting and Weeding Guide\n\n1. Choose loose, well-drained soil where water does not stand.\n2. Plant after steady June rains begin.\n3. Weed gently in the first 40 days, then stop deep hoeing once yellow flowers drop pegs into the soil.\n4. Dry harvested pods well before bagging to keep them clean and high value.`
+    };
+
+    let state = {
+      profile: loadJson(KEYS.PROFILE, DEFAULT_PROFILE),
+      plots: loadJson(KEYS.PLOTS, DEFAULT_PLOTS),
+      ledger: loadJson(KEYS.LEDGER, DEFAULT_LEDGER),
+      completedLessons: loadJson(KEYS.LESSONS, []),
+      boardOrder: loadJson(KEYS.BOARD, ['weather-tip', 'crop-focus', 'money-summary', 'lesson-nudge']),
+      weather: loadJson(KEYS.WEATHER, {
+        temp: 31,
+        condition: 'Warm & Clear',
+        rain: 0,
+        wind: 12,
+        advice: 'Good morning weather for weeding, checking seedlings, and preparing compost beds.',
+        timestamp: 'Cached offline'
+      }),
+      hubReorderMode: false,
+      landReorderMode: false,
+      activeGuideTab: 'manure'
+    };
+
+    let currentAiPlainSpeech = 'Salaam Alaikum! Tap any quick question below or write your own question above. Tap Listen to Answer to hear advice spoken aloud.';
+    let activeSpeechBtnId = null;
+    let recognition = null;
+    let deferredInstallPrompt = null;
+    let toastTimeout = null;
+
+    // =========================================================================
+    // 2. SAFE STORAGE & HTML UTILITIES
+    // =========================================================================
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return JSON.parse(JSON.stringify(fallback));
+        return JSON.parse(raw);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+
+    function saveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        showToast('Device storage full or blocked.');
+      }
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast-banner');
+      document.getElementById('toast-text').textContent = message;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(hideToast, 3000);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 3. PWA MANIFEST, SERVICE WORKER & INSTALL HANDLER
+    // =========================================================================
+    function initPwaSupport() {
+      try {
+        // Generate crisp SVG icon as Data URI for manifest & Apple touch icon
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1B5E20"/><path d="M256 410V210m0 0c0-88 72-150 150-150 0 88-72 150-150 150zm0 55c0-75-62-130-130-130 0 75 62 130 130 130z" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        document.getElementById('pwa-icon-link').href = iconUrl;
+
+        const manifestObj = {
+          name: 'Mahad Agro Intelligent',
+          short_name: 'Mahad Agro',
+          description: 'Offline-first farming companion, manure guide, GMD ledger, and voice AI agronomist for farmers in The Gambia.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#F8F9F4',
+          theme_color: '#1B5E20',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        document.getElementById('pwa-manifest-link').href = URL.createObjectURL(manifestBlob);
+      } catch (e) {
+        // Fallback silently if running in restricted sandbox
+      }
+
+      // Register inline Blob Service Worker on HTTPS/localhost origins
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'mahad-agro-v2';
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request).then((resp) => {
+                  if (resp && resp.status === 200) {
+                    const copy = resp.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                  }
+                  return resp;
+                }).catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+        try {
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).then(() => {
+            document.getElementById('sw-status-badge').textContent = 'PWA Offline Ready';
+          }).catch(() => {
+            document.getElementById('sw-status-badge').textContent = 'Local Storage Ready';
+          });
+        } catch (e) {
+          document.getElementById('sw-status-badge').textContent = 'Local Storage Ready';
+        }
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const topBtn = document.getElementById('top-install-btn');
+        topBtn.classList.remove('hidden');
+        topBtn.classList.add('flex');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('top-install-btn').classList.add('hidden');
+        showToast('Mahad Agro Intelligent installed!');
+      });
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Installing app to your Home Screen...');
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+
+      if (location.protocol === 'content:' || location.protocol === 'file:') {
+        showToast('Host on HTTPS (Netlify/GitHub) first, then tap Add to Home Screen in Chrome.');
+      } else {
+        showToast('Open Chrome menu (⋮) and tap "Add to Home screen" or "Install app".');
+      }
+    }
+
+    function updateOnlineIndicator() {
+      const dot = document.getElementById('network-dot');
+      const label = document.getElementById('network-label');
+      const regionName = (state.profile.region.split('|')[1] || 'The Gambia').split('/')[0].trim();
+      if (navigator.onLine) {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-300';
+        label.textContent = `Online • ${regionName}`;
+      } else {
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-300';
+        label.textContent = `Offline Mode • ${regionName}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & AUTO-GROW TEXTAREA
+    // =========================================================================
+    function navigateTo(viewId) {
+      stopAllSpeech();
+      document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) {
+        void target.offsetWidth;
+        target.classList.add('active');
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav') === viewId;
+        btn.className = isCurrent
+          ? 'nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl bg-forest-50 text-forest-800 font-extrabold'
+          : 'nav-tab tap-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-600 font-bold';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function autoGrowTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(Math.max(el.scrollHeight, 112), 240) + 'px';
+    }
+
+    // =========================================================================
+    // 5. TEXT-TO-SPEECH (LISTEN / READ ALOUD) & VOICE INPUT
+    // =========================================================================
+    function toggleSpeakText(buttonId, rawText) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Voice reading is not supported on this browser.');
+        return;
+      }
+
+      const wasSameButton = activeSpeechBtnId === buttonId && window.speechSynthesis.speaking;
+      stopAllSpeech();
+      if (wasSameButton) return;
+
+      const cleanText = String(rawText || '')
+        .replace(/[*#_`>-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      if (!cleanText) return;
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = 'en-US';
+      utterance.rate = Number(state.profile.voiceRate || 0.78);
+      utterance.pitch = 1.0;
+
+      const btn = document.getElementById(buttonId);
+      if (btn) {
+        btn.classList.add('speaking-active');
+        const labelSpan = btn.querySelector('span');
+        if (labelSpan) {
+          btn.dataset.origLabel = labelSpan.textContent;
+          labelSpan.textContent = 'Stop Listening';
+        }
+      }
+      activeSpeechBtnId = buttonId;
+
+      utterance.onend = () => stopAllSpeech();
+      utterance.onerror = () => stopAllSpeech();
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopAllSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (activeSpeechBtnId) {
+        const oldBtn = document.getElementById(activeSpeechBtnId);
+        if (oldBtn) {
+          oldBtn.classList.remove('speaking-active');
+          const labelSpan = oldBtn.querySelector('span');
+          if (labelSpan && oldBtn.dataset.origLabel) {
+            labelSpan.textContent = oldBtn.dataset.origLabel;
+          }
+        }
+        activeSpeechBtnId = null;
+      }
+    }
+
+    function toggleSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Voice microphone not supported here—please type in the large box.');
+        return;
+      }
+      if (recognition) {
+        recognition.stop();
+        recognition = null;
+        return;
+      }
+
+      const btn = document.getElementById('voice-input-btn');
+      const label = document.getElementById('voice-input-label');
+      recognition = new SpeechRec();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
+      btn.classList.add('speaking-active');
+      label.textContent = 'Listening...';
+      showToast('Speak your farming question now...');
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        if (transcript) {
+          const box = document.getElementById('ai-prompt-textarea');
+          box.value = transcript;
+          autoGrowTextarea(box);
+          askAgronomistAi(transcript);
+        }
+      };
+
+      recognition.onerror = () => {
+        showToast('Could not hear clearly. Please type in the large box.');
+      };
+
+      recognition.onend = () => {
+        btn.classList.remove('speaking-active');
+        label.textContent = 'Speak Question';
+        recognition = null;
+      };
+
+      recognition.start();
+    }
+
+    // =========================================================================
+    // 6. CLEAN MARKDOWN FORMATTER (STRIPS RAW ** AND * INTO CLEAN CARDS)
+    // =========================================================================
+    function formatCleanAiResponse(rawText) {
+      const lines = String(rawText || '').split('\n');
+      const htmlParts = [];
+      let bulletBuffer = [];
+
+      function flushBullets() {
+        if (!bulletBuffer.length) return;
+        htmlParts.push(
+          `<ul class="space-y-2 pl-1">${bulletBuffer
+            .map(
+              item =>
+                `<li class="flex items-start gap-2.5"><span class="w-2 h-2 rounded-full bg-forest-800 mt-2 shrink-0"></span><span>${item}</span></li>`
+            )
+            .join('')}</ul>`
+        );
+        bulletBuffer = [];
+      }
+
+      function cleanInline(text) {
+        // Convert **bold** into clean <strong> tags and strip stray markdown asterisks/hashes
+        let safe = esc(text);
+        safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="font-extrabold text-[#1A2118]">$1</strong>');
+        safe = safe.replace(/\*/g, '');
+        return safe;
+      }
+
+      lines.forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) {
+          flushBullets();
+          return;
+        }
+
+        // Heading lines (e.g. ### Heading or **1. Heading**)
+        if (/^#{1,4}\s+/.test(line) || (/^\*\*.+\*\*$/.test(line) && line.length < 95)) {
+          flushBullets();
+          const headingText = line.replace(/^#{1,4}\s+/, '').replace(/\*\*/g, '').replace(/\*/g, '');
+          htmlParts.push(
+            `<h4 class="text-base sm:text-lg font-extrabold text-forest-900 pt-1">${esc(headingText)}</h4>`
+          );
+          return;
+        }
+
+        // Bullet lines (* item or - item)
+        if (/^[\*\-•]\s+/.test(line)) {
+          const itemText = line.replace(/^[\*\-•]\s+/, '');
+          bulletBuffer.push(cleanInline(itemText));
+          return;
+        }
+
+        flushBullets();
+        htmlParts.push(`<p class="text-base text-[#1A2118] leading-relaxed">${cleanInline(line)}</p>`);
+      });
+
+      flushBullets();
+      return htmlParts.join('');
+    }
+
+    function stripForSpeech(rawText) {
+      return String(rawText || '')
+        .replace(/#{1,4}\s+/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/\n{2,}/g, '. ')
+        .replace(/\n/g, ' ')
+        .trim();
+    }
+
+    // =========================================================================
+    // 7. GEMINI 3.5 FLASH-LITE AI AGRONOMIST + OFFLINE FALLBACK
+    // =========================================================================
+    function askPresetTopic(topicKey) {
+      const questionMap = {
+        manure: 'Which type of manure or compost is best for Gambian soil, and how should I apply cow manure, poultry litter, and NPK?',
+        rainy: 'Which crops grow best during the Gambian rainy season and when should I plant them?',
+        rice: 'Give me simple steps to grow strong NERICA rice in The Gambia during the rainy season.',
+        groundnut: 'How do I prepare land, plant, and weed groundnuts for a heavy harvest in The Gambia?'
+      };
+
+      const q = questionMap[topicKey] || questionMap.manure;
+      const box = document.getElementById('ai-prompt-textarea');
+      box.value = q;
+      autoGrowTextarea(box);
+      askAgronomistAi(q, topicKey);
+    }
+
+    function submitAiQuestion(event) {
+      event.preventDefault();
+      const q = document.getElementById('ai-prompt-textarea').value.trim();
+      if (!q) {
+        showToast('Please type or speak a farming question first.');
+        return;
+      }
+      askAgronomistAi(q);
+    }
+
+    async function askAgronomistAi(question, offlineHintKey = null) {
+      stopAllSpeech();
+      const apiKey = (localStorage.getItem(KEYS.API) || '').trim();
+      const outputEl = document.getElementById('ai-formatted-output');
+      const submitBtn = document.getElementById('ai-submit-btn');
+      const statusPill = document.getElementById('ai-status-pill');
+      const sourceNote = document.getElementById('ai-source-note');
+
+      submitBtn.disabled = true;
+      statusPill.textContent = 'Thinking...';
+      outputEl.innerHTML = `<p class="text-base font-semibold text-forest-800">Preparing clear farming advice for ${esc(state.profile.farmerName)}...</p>`;
+
+      // If offline or no API key is configured, provide helpful built-in Gambian agronomy advice
+      if (!navigator.onLine || !apiKey) {
+        const lower = question.toLowerCase();
+        let fallbackKey = offlineHintKey;
+        if (!fallbackKey) {
+          if (lower.includes('rice') || lower.includes('nerica')) fallbackKey = 'rice';
+          else if (lower.includes('groundnut') || lower.includes('tiga')) fallbackKey = 'groundnut';
+          else if (lower.includes('rain') || lower.includes('plant') || lower.includes('season')) fallbackKey = 'rainy';
+          else fallbackKey = 'manure';
+        }
+
+        const offlineReply = OFFLINE_KNOWLEDGE[fallbackKey];
+        currentAiPlainSpeech = stripForSpeech(offlineReply);
+        outputEl.innerHTML = formatCleanAiResponse(offlineReply);
+        statusPill.textContent = !navigator.onLine ? 'Offline Guide' : 'Built-In Guide';
+        sourceNote.textContent = !apiKey
+          ? 'Showing built-in guide (add your API key in Settings for custom AI answers)'
+          : 'Offline field guide active • Tap Listen to hear aloud';
+        submitBtn.disabled = false;
+        return;
+      }
+
+      const regionLabel = state.profile.region.split('|')[1] || 'The Gambia';
+      const systemPrompt =
+        `You are Mahad Agro Intelligent, a warm, practical agricultural advisor helping farmer ${state.profile.farmerName} in ${regionLabel}, The Gambia. ` +
+        `Write in clear, simple, respectful everyday English that is easy to understand and easy to read aloud. ` +
+        `Organize your response with short numbered headings and brief bullet points. ` +
+        `Tailor advice to Gambian soils, rainy season timing (June–October), manure/compost management, NERICA rice, groundnuts, millet, sorghum, maize, and vegetables.`;
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: question }]
+              }
+            ],
+            generationConfig: {
+              temperature: 0.4,
+              maxOutputTokens: 700
+            }
+          })
+        });
+
+        const data = await resp.json();
+        if (!resp.ok || data.error) {
+          throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        }
+
+        const rawAnswer = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!rawAnswer) throw new Error('Empty response received.');
+
+        currentAiPlainSpeech = stripForSpeech(rawAnswer);
+        outputEl.innerHTML = formatCleanAiResponse(rawAnswer);
+        statusPill.textContent = 'Gemini 3.5';
+        sourceNote.textContent = 'Live AI Agronomist • Tap Listen to hear aloud';
+      } catch (err) {
+        const fallback = OFFLINE_KNOWLEDGE.manure;
+        currentAiPlainSpeech = stripForSpeech(fallback);
+        outputEl.innerHTML =
+          `<div class="p-3.5 rounded-2xl bg-amber-100 text-earth-800 text-sm font-bold mb-3">Connection note: ${esc(err.message)}. Showing offline guide below:</div>` +
+          formatCleanAiResponse(fallback);
+        statusPill.textContent = 'Fallback';
+        sourceNote.textContent = 'Check your API key in Settings if this repeats';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 8. LIVE OPEN-METEO WEATHER WITH OFFLINE CACHE
+    // =========================================================================
+    function getWeatherSpeechText() {
+      const regionName = state.profile.region.split('|')[1] || 'The Gambia';
+      const w = state.weather;
+      return `Weather report for ${regionName}. Temperature is ${w.temp} degrees Celsius, ${w.condition}. Rain is ${w.rain} millimeters and wind is ${w.wind} kilometers per hour. ${w.advice}`;
+    }
+
+    function renderWeatherCard() {
+      const w = state.weather;
+      document.getElementById('weather-temp-val').textContent = `${w.temp}°C`;
+      document.getElementById('weather-condition-val').textContent = w.condition;
+      document.getElementById('weather-metrics-val').textContent = `Rain: ${w.rain} mm • Wind: ${w.wind} km/h`;
+      document.getElementById('weather-plain-advice').textContent = w.advice;
+      document.getElementById('weather-updated-tag').textContent = w.timestamp;
+    }
+
+    async function fetchRegionalWeather(showNotify = false) {
+      const [coords, regionLabel] = state.profile.region.split('|');
+      const [lat, lon] = coords.split(',');
+
+      if (!navigator.onLine) {
+        renderWeatherCard();
+        if (showNotify) showToast('Offline: showing last saved weather.');
+        return;
+      }
+
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&timezone=Africa%2FAbidjan`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather unavailable');
+        const json = await res.json();
+        const cur = json.current || {};
+
+        const temp = Math.round(Number(cur.temperature_2m ?? 31));
+        const rain = Number(cur.precipitation ?? 0);
+        const wind = Math.round(Number(cur.wind_speed_10m ?? 10));
+        const code = Number(cur.weather_code ?? 0);
+
+        let condition = 'Clear & Sunny';
+        if (code >= 51 && code <= 67) condition = 'Rain Showers';
+        else if (code >= 80 && code <= 99) condition = 'Heavy Rain / Storm';
+        else if (code >= 1 && code <= 3) condition = 'Partly Cloudy';
+        else if (code >= 45 && code <= 48) condition = 'Hazy / Harmattan';
+
+        let advice = 'Good conditions for weeding, checking seedlings, and applying compost.';
+        if (rain >= 2) {
+          advice = 'Rain is falling now. Hold off on spraying and protect harvested bags from dampness.';
+        } else if (temp >= 35) {
+          advice = 'Very hot sun today. Work early in the morning or late afternoon and water young seedlings.';
+        } else if (wind > 18) {
+          advice = 'Breezy winds today. Avoid spraying foliar feeds until wind slows down.';
+        }
+
+        const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        state.weather = {
+          temp,
+          condition,
+          rain,
+          wind,
+          advice,
+          timestamp: `${regionLabel} • Updated ${timeNow}`
+        };
+
+        saveJson(KEYS.WEATHER, state.weather);
+        renderWeatherCard();
+        renderHubBoard();
+        if (showNotify) showToast('Weather updated for ' + regionLabel);
+      } catch (e) {
+        renderWeatherCard();
+        if (showNotify) showToast('Using cached weather data.');
+      }
+    }
+
+    // =========================================================================
+    // 9. HOME HUB BOARD & REARRANGEABLE CARDS
+    // =========================================================================
+    function toggleHubReorder() {
+      state.hubReorderMode = !state.hubReorderMode;
+      const btn = document.getElementById('hub-reorder-btn');
+      btn.textContent = state.hubReorderMode ? 'Done Arranging' : 'Arrange Cards';
+      btn.className = state.hubReorderMode
+        ? 'tap-btn px-3.5 py-2 rounded-xl bg-forest-800 text-white text-xs font-extrabold'
+        : 'tap-btn px-3.5 py-2 rounded-xl bg-white hover:bg-forest-50 border border-sage text-xs font-extrabold text-forest-800';
+      renderHubBoard();
+    }
+
+    function moveHubBoardCard(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= state.boardOrder.length) return;
+      const tmp = state.boardOrder[index];
+      state.boardOrder[index] = state.boardOrder[target];
+      state.boardOrder[target] = tmp;
+      saveJson(KEYS.BOARD, state.boardOrder);
+      renderHubBoard();
+    }
+
+    function renderHubBoard() {
+      const totalAcresOrHa = state.plots.reduce((sum, p) => sum + Number(p.size || 0), 0);
+      const netGmd = state.ledger.reduce(
+        (sum, tx) => sum + (tx.type === 'income' ? Number(tx.amount) : -Number(tx.amount)),
+        0
+      );
+
+      const cardsData = {
+        'weather-tip': {
+          badge: 'Field Advisory',
+          title: 'Manure & Soil Reminder',
+          body: 'Apply well-rotted cow manure or compost before heavy rains settle so soil holds moisture longer.',
+          actionLabel: 'Open Manure Guide',
+          actionView: 'guide'
+        },
+        'crop-focus': {
+          badge: 'Active Land',
+          title: `${state.plots.length} Registered Plots (${totalAcresOrHa.toFixed(1)} ${state.profile.unit})`,
+          body: state.plots.length
+            ? `Current crops: ${state.plots.map(p => p.crop).join(', ')}.`
+            : 'Tap to register your first farm plot and track soil and manure.',
+          actionLabel: 'Manage Plots',
+          actionView: 'land'
+        },
+        'money-summary': {
+          badge: 'Farm Economy',
+          title: `Net Balance: GMD ${netGmd.toLocaleString()}`,
+          body: 'Keep clear records of seed costs, manure transport, harvest bags, and Lumoo market sales.',
+          actionLabel: 'Open GMD Ledger',
+          actionView: 'money'
+        },
+        'lesson-nudge': {
+          badge: 'Audio Teaching',
+          title: `Farming Lessons (${state.completedLessons.length}/${TEACHING_LESSONS.length} Done)`,
+          body: 'Listen to step-by-step lessons on seed germination, early weeding, and safe harvest storage.',
+          actionLabel: 'Listen to Lessons',
+          actionView: 'guide'
+        }
+      };
+
+      const container = document.getElementById('hub-board-list');
+      container.innerHTML = state.boardOrder
+        .map((key, idx) => {
+          const item = cardsData[key];
+          if (!item) return '';
+          return `
+            <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-start justify-between gap-3">
+              <div class="space-y-1.5 min-w-0 flex-1">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-forest-50 text-forest-800 border border-sage">${esc(item.badge)}</span>
+                <h4 class="text-base font-extrabold text-[#1A2118]">${esc(item.title)}</h4>
+                <p class="text-sm text-gray-700 leading-relaxed">${esc(item.body)}</p>
+                <div class="pt-1">
+                  <button type="button" onclick="navigateTo('${item.actionView}')" class="tap-btn text-xs sm:text-sm font-extrabold text-forest-800 hover:underline">
+                    ${esc(item.actionLabel)} &rarr;
+                  </button>
+                </div>
+              </div>
+              ${
+                state.hubReorderMode
+                  ? `<div class="flex flex-col gap-1.5 shrink-0">
+                      <button type="button" onclick="moveHubBoardCard(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-forest-100 disabled:opacity-35 text-forest-900 font-extrabold text-xs">Up</button>
+                      <button type="button" onclick="moveHubBoardCard(${idx}, 1)" ${idx === state.boardOrder.length - 1 ? 'disabled' : ''} class="w-10 h-10 rounded-xl bg-forest-100 disabled:opacity-35 text-forest-900 font-extrabold text-xs">Down</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 10. RAINY SEASON & MANURE TEACHING GUIDE (WITH LISTEN AUDIO)
+    // =========================================================================
+    function switchGuideTab(tabName) {
+      state.activeGuideTab = tabName;
+      ['manure', 'calendar', 'lessons'].forEach(t => {
+        const btn = document.getElementById('tab-guide-' + t);
+        const panel = document.getElementById('guide-panel-' + t);
+        const active = t === tabName;
+        btn.className = active
+          ? 'tap-btn py-2.5 px-2 rounded-xl bg-forest-800 text-white text-xs sm:text-sm font-extrabold'
+          : 'tap-btn py-2.5 px-2 rounded-xl bg-cream text-[#1A2118] text-xs sm:text-sm font-extrabold';
+        panel.classList.toggle('hidden', !active);
+      });
+    }
+
+    function toggleLessonDone(lessonId) {
+      if (state.completedLessons.includes(lessonId)) {
+        state.completedLessons = state.completedLessons.filter(id => id !== lessonId);
+      } else {
+        state.completedLessons.push(lessonId);
+        showToast('Lesson marked complete!');
+      }
+      saveJson(KEYS.LESSONS, state.completedLessons);
+      renderGuidePanels();
+      renderHubBoard();
+    }
+
+    function renderGuidePanels() {
+      // Manure Cards
+      document.getElementById('guide-panel-manure').innerHTML = MANURE_GUIDES.map(m => {
+        const speech = `${m.title}. ${m.summary} How to use: ${m.howTo}`;
+        const btnId = `listen-${m.id}`;
+        return `
+          <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-earth-100 text-earth-800">${esc(m.tag)}</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-[#1A2118] mt-1">${esc(m.title)}</h3>
+              </div>
+            </div>
+            <p class="text-sm font-semibold text-gray-800 leading-relaxed">${esc(m.summary)}</p>
+            <div class="p-3.5 rounded-2xl bg-cream border border-sage text-sm text-gray-700 leading-relaxed">
+              <strong class="text-forest-900">How to Apply:</strong> ${esc(m.howTo)}
+            </div>
+            <button type="button" id="${btnId}" onclick="toggleSpeakText('${btnId}', '${esc(speech).replace(/'/g, "\\'")}')" class="tap-btn px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-700 hover:text-white text-amber-700 text-xs sm:text-sm font-extrabold flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07"/></svg>
+              <span>Listen to Guide</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Rainy Season Planting Calendar
+      document.getElementById('guide-panel-calendar').innerHTML = RAINY_CALENDAR.map(c => {
+        const speech = `${c.crop}. Best planting time: ${c.window}. Farming tip: ${c.tip}`;
+        const btnId = `listen-${c.id}`;
+        return `
+          <div class="bg-white rounded-3xl p-5 border border-sage shadow-xs space-y-2.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-forest-900">${esc(c.crop)}</h3>
+            <p class="text-xs sm:text-sm font-extrabold text-amber-700">Planting Window: ${esc(c.window)}</p>
+            <p class="text-sm text-gray-700 leading-relaxed">${esc(c.tip)}</p>
+            <button type="button" id="${btnId}" onclick="toggleSpeakText('${btnId}', '${esc(speech).replace(/'/g, "\\'")}')" class="tap-btn px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-700 hover:text-white text-amber-700 text-xs sm:text-sm font-extrabold flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07"/></svg>
+              <span>Listen to Crop Tip</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Step-by-Step Lessons with Completion Checkboxes
+      document.getElementById('lesson-progress-text').textContent = `${state.completedLessons.length} of ${TEACHING_LESSONS.length} lessons completed`;
+      document.getElementById('guide-panel-lessons').innerHTML = TEACHING_LESSONS.map(l => {
+        const isDone = state.completedLessons.includes(l.id);
+        const speech = `${l.step}: ${l.title}. ${l.body}`;
+        const btnId = `listen-${l.id}`;
+        return `
+          <div class="bg-white rounded-3xl p-5 border ${isDone ? 'border-forest-700 bg-forest-50/40' : 'border-sage'} shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-forest-100 text-forest-800">${esc(l.step)}</span>
+              <button type="button" onclick="toggleLessonDone('${l.id}')" class="tap-btn px-3 py-1.5 rounded-xl ${isDone ? 'bg-forest-800 text-white' : 'bg-cream border border-sage text-gray-700'} text-xs font-extrabold">
+                ${isDone ? '✓ Completed' : 'Mark Complete'}
+              </button>
+            </div>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#1A2118]">${esc(l.title)}</h3>
+            <p class="text-sm text-gray-700 leading-relaxed">${esc(l.body)}</p>
+            <button type="button" id="${btnId}" onclick="toggleSpeakText('${btnId}', '${esc(speech).replace(/'/g, "\\'")}')" class="tap-btn px-4 py-2.5 rounded-2xl bg-amber-700 hover:bg-orange-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07"/></svg>
+              <span>Listen to Lesson</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 11. LAND & PLOTS MANAGEMENT
+    // =========================================================================
+    function toggleLandReorder() {
+      state.landReorderMode = !state.landReorderMode;
+      const btn = document.getElementById('land-reorder-btn');
+      btn.textContent = state.landReorderMode ? 'Done' : 'Arrange';
+      renderPlotsList();
+    }
+
+    function movePlotItem(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= state.plots.length) return;
+      const tmp = state.plots[index];
+      state.plots[index] = state.plots[target];
+      state.plots[target] = tmp;
+      saveJson(KEYS.PLOTS, state.plots);
+      renderPlotsList();
+    }
+
+    function addNewPlot(event) {
+      event.preventDefault();
+      const name = document.getElementById('plot-name-input').value.trim();
+      const crop = document.getElementById('plot-crop-input').value.trim();
+      const size = parseFloat(document.getElementById('plot-size-input').value);
+      const soil = document.getElementById('plot-soil-input').value;
+      const manure = document.getElementById('plot-manure-input').value.trim() || 'Not recorded yet';
+      const plantedDate = document.getElementById('plot-date-input').value || 'Season 2026';
+
+      if (!name || !crop || !size) return;
+
+      state.plots.unshift({
+        id: 'plot-' + Date.now(),
+        name,
+        crop,
+        size,
+        soil,
+        manure,
+        plantedDate
+      });
+
+      saveJson(KEYS.PLOTS, state.plots);
+      event.target.reset();
+      renderPlotsList();
+      refreshSummaryBadges();
+      showToast('Farm plot saved!');
+    }
+
+    function deletePlot(id) {
+      state.plots = state.plots.filter(p => p.id !== id);
+      saveJson(KEYS.PLOTS, state.plots);
+      renderPlotsList();
+      refreshSummaryBadges();
+      showToast('Plot removed.');
+    }
+
+    function renderPlotsList() {
+      const unitShort = state.profile.unit === 'Acres' ? 'ac' : 'ha';
+      const container = document.getElementById('plots-container');
+
+      if (!state.plots.length) {
+        container.innerHTML = `<div class="bg-white rounded-3xl p-5 border border-sage text-center text-sm text-gray-600">No farm plots saved yet. Add your first plot above.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.plots
+        .map(
+          (p, idx) => `
+          <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-forest-100 text-forest-800">${Number(p.size).toFixed(1)} ${unitShort}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-earth-100 text-earth-800">${esc(p.soil)}</span>
+              </div>
+              <h4 class="text-base font-extrabold text-[#1A2118]">${esc(p.name)}</h4>
+              <p class="text-sm font-semibold text-forest-900">Crop: ${esc(p.crop)}</p>
+              <p class="text-xs text-gray-600">Manure: ${esc(p.manure)} • Planted: ${esc(p.plantedDate)}</p>
+            </div>
+            ${
+              state.landReorderMode
+                ? `<div class="flex flex-col gap-1.5 shrink-0">
+                    <button type="button" onclick="movePlotItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-forest-100 disabled:opacity-35 text-forest-900 font-extrabold text-xs">Up</button>
+                    <button type="button" onclick="movePlotItem(${idx}, 1)" ${idx === state.plots.length - 1 ? 'disabled' : ''} class="w-9 h-9 rounded-xl bg-forest-100 disabled:opacity-35 text-forest-900 font-extrabold text-xs">Down</button>
+                  </div>`
+                : `<button type="button" onclick="deletePlot('${p.id}')" class="tap-btn px-3 py-1.5 rounded-xl bg-cream border border-sage text-xs font-bold text-gray-600 hover:text-red-700 shrink-0">Delete</button>`
+            }
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // 12. FARM MONEY & HARVEST (GMD LEDGER + CSV EXPORT)
+    // =========================================================================
+    function addLedgerItem(event) {
+      event.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const desc = document.getElementById('tx-desc').value.trim();
+      const bags = parseInt(document.getElementById('tx-bags').value || '0', 10) || 0;
+
+      if (!amount || amount <= 0 || !desc) return;
+
+      state.ledger.unshift({
+        id: 'tx-' + Date.now(),
+        type,
+        amount,
+        desc,
+        bags,
+        date: new Date().toISOString().slice(0, 10)
+      });
+
+      saveJson(KEYS.LEDGER, state.ledger);
+      event.target.reset();
+      renderLedger();
+      refreshSummaryBadges();
+      showToast('GMD record saved!');
+    }
+
+    function deleteLedgerItem(id) {
+      state.ledger = state.ledger.filter(tx => tx.id !== id);
+      saveJson(KEYS.LEDGER, state.ledger);
+      renderLedger();
+      refreshSummaryBadges();
+      showToast('Record deleted.');
+    }
+
+    function renderLedger() {
+      let income = 0;
+      let expense = 0;
+      let totalBags = 0;
+
+      state.ledger.forEach(tx => {
+        const amt = Number(tx.amount || 0);
+        if (tx.type === 'income') income += amt;
+        else expense += amt;
+        totalBags += Number(tx.bags || 0);
+      });
+
+      const net = income - expense;
+      document.getElementById('ledger-income-val').textContent = `GMD ${income.toLocaleString()}`;
+      document.getElementById('ledger-expense-val').textContent = `GMD ${expense.toLocaleString()}`;
+      document.getElementById('ledger-net-val').textContent = `GMD ${net.toLocaleString()}`;
+      document.getElementById('ledger-total-bags').textContent = `${totalBags} Bags`;
+
+      const listEl = document.getElementById('ledger-list');
+      if (!state.ledger.length) {
+        listEl.innerHTML = `<div class="bg-white rounded-3xl p-5 border border-sage text-center text-sm text-gray-600">No GMD records yet. Add a sale or cost above.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.ledger
+        .map(tx => {
+          const isIncome = tx.type === 'income';
+          return `
+            <div class="bg-white rounded-3xl p-4 border border-sage shadow-xs flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isIncome ? 'bg-forest-100 text-forest-800' : 'bg-amber-100 text-amber-700'}">
+                    ${isIncome ? 'Money In (+)' : 'Money Out (-)'}
+                  </span>
+                  <span class="text-xs text-gray-500">${esc(tx.date)}</span>
+                </div>
+                <p class="text-sm sm:text-base font-extrabold text-[#1A2118]">${esc(tx.desc)}</p>
+                ${tx.bags > 0 ? `<p class="text-xs font-bold text-earth-700">Harvest Logged: ${tx.bags} bags</p>` : ''}
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                <p class="text-base font-extrabold ${isIncome ? 'text-forest-800' : 'text-amber-700'}">
+                  ${isIncome ? '+' : '-'}GMD ${Number(tx.amount).toLocaleString()}
+                </p>
+                <button type="button" onclick="deleteLedgerItem('${tx.id}')" class="text-xs font-bold text-gray-500 hover:text-red-700">Delete</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function exportLedgerCsv() {
+      const header = 'Date,Type,Description,Amount_GMD,Harvest_Bags\n';
+      const rows = state.ledger
+        .map(tx => `${tx.date},${tx.type},"${String(tx.desc).replace(/"/g, '""')}",${tx.amount},${tx.bags || 0}`)
+        .join('\n');
+      downloadTextFile('mahad-agro-gmd-ledger.csv', header + rows, 'text/csv');
+      showToast('CSV ledger downloaded!');
+    }
+
+    // =========================================================================
+    // 13. SETTINGS, BACKUP, RESTORE & INLINE RESET
+    // =========================================================================
+    function populateSettingsForm() {
+      document.getElementById('set-farmer-name').value = state.profile.farmerName || '';
+      document.getElementById('set-farm-name').value = state.profile.farmName || '';
+      document.getElementById('set-region').value = state.profile.region || DEFAULT_PROFILE.region;
+      document.getElementById('set-unit').value = state.profile.unit || 'Hectares';
+      document.getElementById('set-api-key').value = (localStorage.getItem(KEYS.API) || '').trim();
+      updateVoiceSpeedButtons();
+    }
+
+    function saveFarmerProfile(event) {
+      event.preventDefault();
+      state.profile.farmerName = document.getElementById('set-farmer-name').value.trim() || 'Farmer';
+      state.profile.farmName = document.getElementById('set-farm-name').value.trim() || 'Family Compound Farm';
+      state.profile.region = document.getElementById('set-region').value;
+      state.profile.unit = document.getElementById('set-unit').value;
+
+      saveJson(KEYS.PROFILE, state.profile);
+      refreshSummaryBadges();
+      renderPlotsList();
+      fetchRegionalWeather(false);
+      showToast('Farmer profile saved!');
+    }
+
+    function setVoiceSpeed(rate) {
+      state.profile.voiceRate = rate;
+      saveJson(KEYS.PROFILE, state.profile);
+      updateVoiceSpeedButtons();
+      showToast(rate < 0.9 ? 'Voice set to Slow & Clear.' : 'Voice set to Normal Speed.');
+    }
+
+    function updateVoiceSpeedButtons() {
+      const isSlow = Number(state.profile.voiceRate || 0.78) < 0.9;
+      document.getElementById('speed-slow-btn').className = isSlow
+        ? 'tap-btn py-3 px-3 rounded-2xl border-2 border-forest-800 bg-forest-800 text-white font-extrabold text-sm'
+        : 'tap-btn py-3 px-3 rounded-2xl border-2 border-sage bg-cream text-[#1A2118] font-extrabold text-sm';
+      document.getElementById('speed-normal-btn').className = !isSlow
+        ? 'tap-btn py-3 px-3 rounded-2xl border-2 border-forest-800 bg-forest-800 text-white font-extrabold text-sm'
+        : 'tap-btn py-3 px-3 rounded-2xl border-2 border-sage bg-cream text-[#1A2118] font-extrabold text-sm';
+    }
+
+    function toggleApiKeyVisibility() {
+      const input = document.getElementById('set-api-key');
+      const btn = document.getElementById('toggle-key-vis-btn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function saveSettingsApiKey() {
+      const key = document.getElementById('set-api-key').value.trim();
+      try {
+        localStorage.setItem(KEYS.API, key);
+      } catch (e) {
+        showToast('Could not save API key.');
+      }
+      showToast(key ? 'Google AI Studio key saved!' : 'API key cleared.');
+    }
+
+    function exportAllRecordsJson() {
+      const backup = {
+        app: 'Mahad Agro Intelligent',
+        exportedAt: new Date().toISOString(),
+        profile: state.profile,
+        plots: state.plots,
+        ledger: state.ledger,
+        completedLessons: state.completedLessons,
+        boardOrder: state.boardOrder
+      };
+      downloadTextFile('mahad-agro-backup.json', JSON.stringify(backup, null, 2), 'application/json');
+      showToast('Full JSON backup exported!');
+    }
+
+    function importAllRecordsJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.profile) state.profile = data.profile;
+          if (Array.isArray(data.plots)) state.plots = data.plots;
+          if (Array.isArray(data.ledger)) state.ledger = data.ledger;
+          if (Array.isArray(data.completedLessons)) state.completedLessons = data.completedLessons;
+          if (Array.isArray(data.boardOrder)) state.boardOrder = data.boardOrder;
+
+          saveJson(KEYS.PROFILE, state.profile);
+          saveJson(KEYS.PLOTS, state.plots);
+          saveJson(KEYS.LEDGER, state.ledger);
+          saveJson(KEYS.LESSONS, state.completedLessons);
+          saveJson(KEYS.BOARD, state.boardOrder);
+
+          hydrateAllViews();
+          showToast('Farm backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid backup file selected.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showResetConfirmation() {
+      document.getElementById('reset-confirm-box').innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-red-50 border border-red-200 space-y-2.5">
+          <p class="text-xs font-extrabold text-red-800">Are you sure? This restores default demo plots and GMD records (your API key stays safe).</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="executeResetData()" class="tap-btn py-2.5 rounded-xl bg-red-700 text-white text-xs font-extrabold">Yes, Reset Now</button>
+            <button type="button" onclick="cancelResetConfirmation()" class="tap-btn py-2.5 rounded-xl bg-white border border-sage text-xs font-extrabold">Cancel</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function cancelResetConfirmation() {
+      document.getElementById('reset-confirm-box').innerHTML = `
+        <button type="button" onclick="showResetConfirmation()" class="tap-btn w-full py-3 px-4 rounded-2xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-extrabold text-xs sm:text-sm">
+          Reset All Demo Data
+        </button>
+      `;
+    }
+
+    function executeResetData() {
+      state.profile = JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+      state.plots = JSON.parse(JSON.stringify(DEFAULT_PLOTS));
+      state.ledger = JSON.parse(JSON.stringify(DEFAULT_LEDGER));
+      state.completedLessons = [];
+      state.boardOrder = ['weather-tip', 'crop-focus', 'money-summary', 'lesson-nudge'];
+
+      saveJson(KEYS.PROFILE, state.profile);
+      saveJson(KEYS.PLOTS, state.plots);
+      saveJson(KEYS.LEDGER, state.ledger);
+      saveJson(KEYS.LESSONS, state.completedLessons);
+      saveJson(KEYS.BOARD, state.boardOrder);
+
+      cancelResetConfirmation();
+      hydrateAllViews();
+      showToast('Demo data restored.');
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 14. INITIAL HYDRATION
+    // =========================================================================
+    function refreshSummaryBadges() {
+      const regionLabel = state.profile.region.split('|')[1] || 'Banjul / Kombo';
+      document.getElementById('hub-farmer-greeting').textContent = `Welcome, ${state.profile.farmerName}`;
+      document.getElementById('hub-farm-subtitle').textContent = `${regionLabel} • ${state.profile.farmName}`;
+
+      const netGmd = state.ledger.reduce(
+        (sum, tx) => sum + (tx.type === 'income' ? Number(tx.amount) : -Number(tx.amount)),
+        0
+      );
+      document.getElementById('hub-balance-preview').textContent = `Balance: GMD ${netGmd.toLocaleString()}`;
+      document.getElementById('hub-plots-preview').textContent = `${state.plots.length} active plot${state.plots.length === 1 ? '' : 's'}`;
+
+      document.querySelectorAll('.unit-label').forEach(el => {
+        el.textContent = state.profile.unit || 'Hectares';
+      });
+      updateOnlineIndicator();
+    }
+
+    function hydrateAllViews() {
+      refreshSummaryBadges();
+      renderWeatherCard();
+      renderHubBoard();
+      renderGuidePanels();
+      renderPlotsList();
+      renderLedger();
+      populateSettingsForm();
+    }
+
+    window.addEventListener('online', () => {
+      updateOnlineIndicator();
+      fetchRegionalWeather(false);
+    });
+    window.addEventListener('offline', updateOnlineIndicator);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPwaSupport();
+      hydrateAllViews();
+      fetchRegionalWeather(false);
+    });
+  </script>
+</body>
+</html>
+```
